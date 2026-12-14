@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="从人工智能发展与学术应用入门，动手配置 DeepSeek API 和 Codex，并创建第一个本地项目。">
+<meta name="description" content="从人工智能发展与学术应用入门，动手配置 DeepSeek API 和 Codex，用 Skill 分析实验数据，再借助 MCP 和子代理复核结果。">
 <meta name="color-scheme" content="light">
 <title>人工智能应用课程笔记</title>
 <link rel="stylesheet" href="styles.css">
@@ -23,7 +23,7 @@
       <div>
         <p class="eyebrow">课程笔记 · Windows 实操</p>
         <h1 id="page-title">人工智能<br>应用课程笔记</h1>
-        <p class="intro">从人工智能的发展与学术应用出发，动手配置 DeepSeek API 和 Codex，并创建第一个本地项目。</p>
+        <p class="intro">从人工智能的发展与学术应用出发，动手配置 DeepSeek API 和 Codex，用 Skill 分析实验数据，再借助 MCP 和子代理复核结果。</p>
         <a class="start" href="#history">开始阅读</a>
       </div>
       <div class="diagram" aria-hidden="true">
@@ -43,12 +43,15 @@
           <li><a href="#deepseek">配置 DeepSeek API Key</a></li>
           <li><a href="#codex-key">在 Codex 配置 API Key</a></li>
           <li><a href="#codex-project">在 Codex 创建项目</a></li>
+          <li><a href="#skills">用 Skill 分析实验数据</a></li>
+          <li><a href="#mcp">用 MCP 查阅分析工具文档</a></li>
+          <li><a href="#subagents">用子代理分工复核</a></li>
         </ol>
         <a class="practice-link" href="#practice">课堂验收</a>
       </nav>
     </aside>
     <article class="notes" aria-label="课程正文">
-<p>这份笔记面向初学者。实操使用 Windows PowerShell 和 Codex，接口与界面依据 2026 年 12 月 7 日可查的官方文档。</p>
+<p>这份笔记面向初学者，实操使用 Windows PowerShell 和 Codex。第 1 至 5 节于 2026 年 12 月 7 日核对，第 6 至 8 节于 12 月 14 日补充。</p>
 <h2 id="history">1. 人工智能的发展</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="课程表格，可横向滚动"><table>
 <thead>
@@ -198,11 +201,58 @@ codex login status</code></pre>
 <p>在当前项目中创建 README.md 和 notes/reading-template.md。README 说明如何记录一篇论文。模板包含题名、DOI、研究问题、样本与方法、结果、证据页码和局限。用空白字段表示待填写内容，完成后列出创建的文件。</p>
 </blockquote>
 <p>CLI 用户可以进入同一个目录执行 <code>codex</code>。桌面端的 <strong>Local</strong> 适合直接编辑工作目录，已采用 Git 的项目也可以用 <strong>Worktree</strong> 把实验改动隔离到独立检出目录。<a href="https://learn.chatgpt.com/docs/cli" rel="nofollow">Codex CLI</a> · <a href="https://learn.chatgpt.com/docs/environments/modes" rel="nofollow">Codex 工作环境</a></p>
+<h2 id="skills">6. 用 Skill 分析实验数据</h2>
+<p>同一批水样多做一个平行杯，统计时这批水样就应该多占一份权重吗？本例用三批模拟水样比较处理组和对照组的残油浓度，按独立批次等权汇总。</p>
+<p>**Skill（技能）**把可重复执行的任务写进 <code>SKILL.md</code>，还可以附带脚本和示例。调用前先看技能说明中的输入格式和适用条件。在 Codex 的技能列表中选择已安装的技能，或输入 <code>$</code> 选择名称。项目自建技能可放在 <code>.agents/skills/技能名/SKILL.md</code>。<a href="https://developers.openai.com/codex/skills" rel="nofollow">Codex 技能指南</a></p>
+<h3>6.1 准备模拟数据</h3>
+<p>本例使用自定义技能 <code>python-research-analysis</code>。把下方内容按逗号分列导入 Excel，将工作表命名为 <code>Jars</code>，另存为 <code>jars.xlsx</code>。每行代表一杯，<code>batch</code> 是水样批次，<code>jar</code> 是批内杯号。<code>CTRL</code> 是常规对照，<code>T10</code> 表示额外投加 10 mg/L 的模拟药剂 X。最后一列是出水残油浓度，单位为 mg/L。X 只用于演示计算。</p>
+<pre><code><span class="pl-en">batch</span><span class="pl-k">,</span><span class="pl-en">jar</span><span class="pl-k">,</span><span class="pl-en">condition</span><span class="pl-k">,</span><span class="pl-en">oxidant</span><span class="pl-k">,</span><span class="pl-en">dose_mgL</span><span class="pl-k">,</span><span class="pl-en">oil_out_mgL</span>
+<span class="pl-s">A</span><span class="pl-k">,</span><span class="pl-s">1</span><span class="pl-k">,</span><span class="pl-s">CTRL</span><span class="pl-k">,</span><span class="pl-s">None</span><span class="pl-k">,</span><span class="pl-s">0</span><span class="pl-k">,</span><span class="pl-s">20</span>
+<span class="pl-s">A</span><span class="pl-k">,</span><span class="pl-s">2</span><span class="pl-k">,</span><span class="pl-s">T10</span><span class="pl-k">,</span><span class="pl-s">X</span><span class="pl-k">,</span><span class="pl-s">10</span><span class="pl-k">,</span><span class="pl-s">12</span>
+<span class="pl-s">A</span><span class="pl-k">,</span><span class="pl-s">3</span><span class="pl-k">,</span><span class="pl-s">T10</span><span class="pl-k">,</span><span class="pl-s">X</span><span class="pl-k">,</span><span class="pl-s">10</span><span class="pl-k">,</span><span class="pl-s">16</span>
+<span class="pl-s">B</span><span class="pl-k">,</span><span class="pl-s">1</span><span class="pl-k">,</span><span class="pl-s">CTRL</span><span class="pl-k">,</span><span class="pl-s">None</span><span class="pl-k">,</span><span class="pl-s">0</span><span class="pl-k">,</span><span class="pl-s">24</span>
+<span class="pl-s">B</span><span class="pl-k">,</span><span class="pl-s">2</span><span class="pl-k">,</span><span class="pl-s">T10</span><span class="pl-k">,</span><span class="pl-s">X</span><span class="pl-k">,</span><span class="pl-s">10</span><span class="pl-k">,</span><span class="pl-s">20</span>
+<span class="pl-s">C</span><span class="pl-k">,</span><span class="pl-s">1</span><span class="pl-k">,</span><span class="pl-s">CTRL</span><span class="pl-k">,</span><span class="pl-s">None</span><span class="pl-k">,</span><span class="pl-s">0</span><span class="pl-k">,</span><span class="pl-s">18</span>
+<span class="pl-s">C</span><span class="pl-k">,</span><span class="pl-s">2</span><span class="pl-k">,</span><span class="pl-s">T10</span><span class="pl-k">,</span><span class="pl-s">X</span><span class="pl-k">,</span><span class="pl-s">10</span><span class="pl-k">,</span><span class="pl-s">16</span></code></pre>
+<h3>6.2 调用技能并保留分析记录</h3>
+<p>在项目中放入工作簿，选择该技能后发送下面的提示词。若本机没有该技能，可去掉首行，让 Codex 依据后续规则生成并运行 Python 脚本。</p>
+<blockquote>
+<p>$python-research-analysis</p>
+<p>读取 jars.xlsx 的 Jars 表。检查批内杯号是否重复、每批是否有 CTRL、工况和剂量是否一致。遇到缺失值或低于检出限的记录，列出行号并暂停计算。先求每批各工况的杯均值，再计算同批 T10 减 CTRL。各批等权，输出批次数、平均差和批间样本标准差。把逐批结果 pairs.csv、汇总表 summary.csv 保存到新目录，列出复跑命令和所用脚本路径。</p>
+</blockquote>
+<h3>6.3 手算复核</h3>
+<p>A 批处理组有两杯，平均残油为 (12 + 16) ÷ 2 = 14 mg/L。减去同批对照 20 mg/L，得到 −6 mg/L。B、C 两批的差值分别为 −4 和 −2 mg/L。</p>
+<p>实际运行示例脚本得到 <code>n = 3</code>、<code>mean_delta = -4</code>、<code>sd = 2</code>。这三批模拟水样中，处理组残油平均比对照低 4 mg/L。若把 A 批的两杯当成两批，平均差会变成 −4.5 mg/L，A 批就多占了一份权重。仅凭三批模拟数据无法判断实际工艺的最佳剂量。</p>
+<h2 id="mcp">7. 用 MCP 查阅分析工具文档</h2>
+<p>MCP（Model Context Protocol，模型上下文协议）让 Codex 通过统一接口调用外部服务提供的工具或读取资源。上例要复核样本标准差时，可以让文档服务查阅 pandas 的参数说明，计算仍在本地进行。<a href="https://developers.openai.com/codex/mcp" rel="nofollow">Codex MCP 指南</a></p>
+<h3>7.1 接入文档服务</h3>
+<p>以 Context7 为例。先在终端确认 <code>codex --version</code> 和 <code>npx --version</code> 都能返回版本号。下列命令会登记一个通过 npx 启动的第三方服务，首次启动需要联网下载软件包。已登记同名服务时，直接查看列表。</p>
+<pre><code>codex mcp add context7 <span class="pl-k">--</span> npx <span class="pl-k">-</span>y <span class="pl-smi">@upstash</span><span class="pl-k">/</span>context7<span class="pl-k">-</span>mcp
+codex mcp list</code></pre>
+<h3>7.2 验证工具调用</h3>
+<p>新开 Codex 会话，发送以下请求。查询只需要库名、函数名和参数，原始实验表可以留在本地。</p>
+<blockquote>
+<p>请用 Context7 查询 pandas.Series.std 的 ddof 参数，给出文档链接和分母公式。然后在本地用三个模拟差值 −6、−4、−2，分别按 ddof=1 和 ddof=0 复算标准差。说明哪个结果对应第 6 节的汇总表。</p>
+</blockquote>
+<p>查看会话中是否出现了 Context7 的实际工具调用和返回内容。三个差值与均值的离差平方和为 8，取 <code>ddof=1</code> 时结果为 √(8/2) = 2，取 <code>ddof=0</code> 时约为 1.633。若结果不同，先核对分母和样本数。若只看到服务名称却没有调用记录，检查服务启动状态、网络和授权，再重新查询。<a href="https://pandas.pydata.org/docs/reference/api/pandas.Series.std.html" rel="nofollow">pandas 标准差文档</a></p>
+<h2 id="subagents">8. 用子代理分工复核</h2>
+<p>子代理（Subagent）可以在独立上下文中处理分配给它的任务，再把结果交给主会话。适合并行核查原始数据和计算过程。每个子代理都会消耗额外的模型和工具用量，简单计算可直接在主会话完成。<a href="https://developers.openai.com/codex/subagents" rel="nofollow">Codex 子代理指南</a></p>
+<h3>8.1 给出各自的输入和交付要求</h3>
+<p>把下面的提示词发到已完成第 6 节的 Codex 项目中。使用交互式 CLI 时，可通过 <code>/subagents</code> 查看各子代理的进度。</p>
+<blockquote>
+<p>请启动两个只读子代理并行复核，等待两者完成后再汇总。</p>
+<p>子代理 A 只看 jars.xlsx，检查每批杯号、对照、单位、缺失值和剂量，列出异常所在行及有效批次数。</p>
+<p>子代理 B 从原始表独立复算各批差值和样本标准差，完成后再与 pairs.csv、summary.csv 对照，报告数值差异。</p>
+<p>主会话逐项核对两份报告。若批次数或计算结果有分歧，回到具体行说明原因。最后给出一张复核表，列出检查项、证据、结果和待确认问题。</p>
+</blockquote>
+<h3>8.2 练习排错</h3>
+<p>复制工作簿，在副本中删掉 B 批的对照行，再重复复核。A 应指出 B 批缺少对照，B 应指出该批差值无法计算。主会话应暂停汇总并要求核对原始记录。这个练习可以检验分析流程能否发现配对缺失。</p>
 <h3 id="practice">课堂验收</h3>
 <ul>
 <li>找到一篇真实论文，填写模板，并检查至少一条结果能否追溯到原文图表。</li>
 <li>运行一次 DeepSeek 接口示例，并说明 Codex 的 OpenAI 登录密钥和 DeepSeek 提供商密钥分别用在哪里。</li>
 <li>确认 Codex 在正确的工作目录生成文件。发布到 GitHub 前，用 <code>git status --short</code> 检查将提交的文件，再用 <code>git diff --cached</code> 核对暂存内容，确保笔记和配置示例中只有密钥占位符。</li>
+<li>用模拟数据复算三个批次的差值，核对样本标准差，并检查子代理能否发现缺少对照的批次。</li>
 </ul>
     </article>
   </div>
